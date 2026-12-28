@@ -19,7 +19,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
   authDomain: "class12it-32f79.firebaseapp.com",
@@ -34,6 +34,13 @@ const stop = onAuthStateChanged(auth, async user => {
   if (!user) return location.replace("login.html" + location.hash);
   stop();
   try {
+    if ((await getDoc(doc(db, "students", user.uid))).exists()) {
+      onSnapshot(doc(db, "sessions", user.uid), async s => {
+        if (s.metadata.fromCache || s.data()?.device === localStorage.getItem("device")) return;
+        await signOut(auth);
+        location.replace("login.html");
+      });
+    }
     const snap = await getDoc(doc(db, "content", "notes"));
     if (!snap.exists()) throw new Error("Notes are not uploaded yet.");
     const bar = '<p style="text-align:right;margin:8px"><a href="login.html?logout">Log out</a></p>';

@@ -29,17 +29,15 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <p>Choose your full notes file (your original index.html).</p>
 <input id="file" type="file" accept=".html">
 <button id="up">Upload notes</button>
-<h2>New passwords</h2>
-<p>Copy these now. They are not shown again after you close this page.</p>
-<textarea id="new" rows="6" readonly></textarea>
 <h2>Students</h2>
-<table><thead><tr><th>Name</th><th>Login ID</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<button id="copy">Copy list</button>
+<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
 <p id="msg" role="status"></p>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
   authDomain: "class12it-32f79.firebaseapp.com",
@@ -50,29 +48,50 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const toEmail = id => id.trim().toLowerCase() + "@students.class12it.example.com";
+const toEmail = id => id.toLowerCase().replace(/[^a-z0-9]/g, "") + "@students.class12it.example.com";
 const second = initializeAuth(initializeApp(firebaseConfig, "maker"), { persistence: inMemoryPersistence });
 const say = t => $("msg").textContent = t;
 function random(n) {
   const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => c[x % 32]).join("");
 }
+let students = [];
+const signInAs = d => signInWithEmailAndPassword(second, toEmail(d.loginId), d.password);
+function button(label, action) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = async () => {
+    if (b.textContent === label) { b.textContent = "Tap again"; return; }
+    b.disabled = true;
+    try { await action(); await list(); }
+    catch (e) { say(e.code || e.message); b.disabled = false; b.textContent = label; }
+  };
+  return b;
+}
 async function list() {
   const snap = await getDocs(collection(db, "students"));
+  students = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
   $("rows").textContent = "";
-  snap.docs.sort((a, b) => a.data().name.localeCompare(b.data().name)).forEach(d => {
+  for (const d of students) {
     const tr = $("rows").insertRow();
-    tr.insertCell().textContent = d.data().name;
-    tr.insertCell().textContent = d.data().loginId;
-    const b = document.createElement("button");
-    b.textContent = "Remove";
-    b.onclick = async () => {
-      if (b.textContent === "Remove") { b.textContent = "Tap again"; return; }
-      try { await deleteDoc(d.ref); await list(); } catch (e) { say(e.message); }
-    };
-    tr.insertCell().append(b);
-  });
+    for (const v of [d.name, d.loginId, d.password || "not saved"]) tr.insertCell().textContent = v;
+    const cell = tr.insertCell(), ref = doc(db, "students", d.uid);
+    if (d.password) cell.append(button("Reset password", async () => {
+      const password = random(8), { user } = await signInAs(d);
+      await updatePassword(user, password);
+      await setDoc(ref, { name: d.name, loginId: d.loginId, password });
+      await setDoc(doc(db, "sessions", d.uid), { device: "reset" });
+      await signOut(second);
+      say("New password for " + d.name + ": " + password);
+    }));
+    cell.append(button("Remove", async () => {
+      if (d.password) await deleteUser((await signInAs(d)).user);
+      await deleteDoc(ref);
+    }));
+  }
 }
+$("copy").onclick = () => navigator.clipboard.writeText("Name\tUsername\tPassword\n" +
+  students.map(d => [d.name, d.loginId, d.password || ""].join("\t")).join("\n")).then(() => say("List copied."));
 $("go").onclick = async () => {
   say("");
   try {
@@ -104,11 +123,16 @@ $("make").onclick = async () => {
   let done = 0;
   try {
     for (const name of names) {
-      const loginId = "IN" + random(6), password = random(8);
-      const { user } = await createUserWithEmailAndPassword(second, toEmail(loginId), password);
-      try { await setDoc(doc(db, "students", user.uid), { name, loginId }); }
+      const base = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!base) throw new Error("Write names in English letters: " + name);
+      const password = random(8);
+      let loginId = base, user;
+      for (let n = 2; !user; n++) {
+        try { ({ user } = await createUserWithEmailAndPassword(second, toEmail(loginId), password)); }
+        catch (e) { if (e.code !== "auth/email-already-in-use") throw e; loginId = base + n; }
+      }
+      try { await setDoc(doc(db, "students", user.uid), { name, loginId, password }); }
       catch (e) { await deleteUser(user); throw e; }
-      $("new").value += name + "\t" + loginId + "\t" + password + "\n";
       done++;
       say("Created " + done + " of " + names.length);
       await signOut(second);
@@ -118,7 +142,6 @@ $("make").onclick = async () => {
   $("make").disabled = false;
   list().catch(e => say(e.message));
 };
-addEventListener("beforeunload", e => { if ($("new").value) e.preventDefault(); });
 </script>
 </body>
 </html>

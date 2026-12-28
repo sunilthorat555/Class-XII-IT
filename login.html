@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <body>
 <h1>Student login</h1>
 <div id="form">
-<input id="id" placeholder="Login ID" autocomplete="username">
+<input id="id" placeholder="Username (your name)" autocomplete="username">
 <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
 <button id="go">Log in</button>
 </div>
@@ -29,8 +29,8 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <p id="msg" role="status"></p>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
   authDomain: "class12it-32f79.firebaseapp.com",
@@ -41,14 +41,18 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const toEmail = id => id.trim().toLowerCase() + "@students.class12it.example.com";
+const toEmail = id => id.toLowerCase().replace(/[^a-z0-9]/g, "") + "@students.class12it.example.com";
+let typed = false;
+let device = localStorage.getItem("device");
+if (!device) { device = crypto.randomUUID(); localStorage.setItem("device", device); }
 $("go").onclick = async () => {
+  typed = true;
   $("msg").textContent = "";
   try {
     await setPersistence(auth, browserLocalPersistence);
     await signInWithEmailAndPassword(auth, toEmail($("id").value), $("pw").value);
     $("pw").value = "";
-  } catch (e) { $("msg").textContent = "Login failed. Check your ID, password and internet."; }
+  } catch (e) { $("msg").textContent = "Login failed. Check your username, password and internet."; }
 };
 $("out").onclick = () => signOut(auth);
 if (location.search === "?logout") { await signOut(auth); history.replaceState(null, "", "login.html"); }
@@ -58,6 +62,7 @@ onAuthStateChanged(auth, async user => {
   try {
     const s = await getDoc(doc(db, "students", user.uid));
     if (!s.exists()) throw new Error("removed");
+    if (typed) await setDoc(doc(db, "sessions", user.uid), { device });
     location.replace("index.html" + location.hash);
   } catch (e) { $("msg").textContent = "No student record found. Ask your teacher."; signOut(auth); }
 });
