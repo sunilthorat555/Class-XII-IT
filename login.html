@@ -59,6 +59,8 @@ if (location.search === "?logout") { await signOut(auth); history.replaceState(n
 onAuthStateChanged(auth, async user => {
   $("form").hidden = !!user; $("home").hidden = true;
   if (!user) return;
+  if (typed) sessionStorage.setItem("ok", "1");
+  if (!sessionStorage.getItem("ok")) return signOut(auth);
   try {
     const s = await getDoc(doc(db, "students", user.uid));
     if (!s.exists()) throw new Error("removed");

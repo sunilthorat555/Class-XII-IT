@@ -31,7 +31,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const stop = onAuthStateChanged(auth, async user => {
-  if (!user) return location.replace("login.html" + location.hash);
+  if (!user || !sessionStorage.getItem("ok")) return location.replace("login.html" + location.hash);
   stop();
   try {
     if ((await getDoc(doc(db, "students", user.uid))).exists()) {
