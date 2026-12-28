@@ -25,6 +25,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <button id="out">Log out</button>
 <textarea id="names" rows="5" placeholder="Student names, one per line"></textarea>
 <button id="make">Generate logins</button>
+<h2>Upload notes</h2>
+<p>Choose your full notes file (your original index.html).</p>
+<input id="file" type="file" accept=".html">
+<button id="up">Upload notes</button>
 <h2>New passwords</h2>
 <p>Copy these now. They are not shown again after you close this page.</p>
 <textarea id="new" rows="6" readonly></textarea>
@@ -84,6 +88,15 @@ onAuthStateChanged(auth, async user => {
   try { await list(); $("panel").hidden = false; }
   catch (e) { say("Not allowed. Check that the rules are published with your UID."); signOut(auth); }
 });
+$("up").onclick = async () => {
+  const f = $("file").files[0];
+  if (!f) return say("Choose the notes file first.");
+  const html = await f.text();
+  if (f.size > 900000 || !html.includes('id="pyqdata"')) return say("This is not your full notes file.");
+  say("Uploading...");
+  try { await setDoc(doc(db, "content", "notes"), { html }); say("Notes uploaded."); }
+  catch (e) { say("Upload failed: " + (e.code || e.message)); }
+};
 $("make").onclick = async () => {
   const names = $("names").value.split("\n").map(n => n.trim()).filter(Boolean);
   if (!names.length) return say("Type at least one name.");

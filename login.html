@@ -29,7 +29,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <p id="msg" role="status"></p>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
@@ -45,20 +45,20 @@ const toEmail = id => id.trim().toLowerCase() + "@students.class12it.example.com
 $("go").onclick = async () => {
   $("msg").textContent = "";
   try {
-    await setPersistence(auth, browserSessionPersistence);
+    await setPersistence(auth, browserLocalPersistence);
     await signInWithEmailAndPassword(auth, toEmail($("id").value), $("pw").value);
     $("pw").value = "";
   } catch (e) { $("msg").textContent = "Login failed. Check your ID, password and internet."; }
 };
 $("out").onclick = () => signOut(auth);
+if (location.search === "?logout") { await signOut(auth); history.replaceState(null, "", "login.html"); }
 onAuthStateChanged(auth, async user => {
   $("form").hidden = !!user; $("home").hidden = true;
   if (!user) return;
   try {
     const s = await getDoc(doc(db, "students", user.uid));
     if (!s.exists()) throw new Error("removed");
-    $("hello").textContent = "Welcome, " + s.data().name;
-    $("home").hidden = false;
+    location.replace("index.html" + location.hash);
   } catch (e) { $("msg").textContent = "No student record found. Ask your teacher."; signOut(auth); }
 });
 </script>
