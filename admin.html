@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;color:#1d2733}
+h1{color:#1b1f5c;font-size:24px}
+input,textarea,button{font:inherit;padding:10px;margin:4px 0;border:1px solid #bbc;border-radius:6px;box-sizing:border-box}
+input,textarea{width:100%}
+button{background:#1b1f5c;color:#fff;cursor:pointer}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;padding:8px;text-align:left}
+#msg{color:#b00020}
+</style>
+</head>
+<body>
+<h1>Admin</h1>
+<div id="form">
+<input id="email" type="email" placeholder="Admin email">
+<input id="pw" type="password" placeholder="Password">
+<button id="go">Log in</button>
+</div>
+<div id="panel" hidden>
+<button id="out">Log out</button>
+<textarea id="names" rows="5" placeholder="Student names, one per line"></textarea>
+<button id="make">Generate logins</button>
+<h2>New passwords</h2>
+<p>Copy these now. They are not shown again after you close this page.</p>
+<textarea id="new" rows="6" readonly></textarea>
+<h2>Students</h2>
+<table><thead><tr><th>Name</th><th>Login ID</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<p id="msg" role="status"></p>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
+  authDomain: "class12it-32f79.firebaseapp.com",
+  projectId: "class12it-32f79",
+  storageBucket: "class12it-32f79.firebasestorage.app",
+  messagingSenderId: "358055429204",
+  appId: "1:358055429204:web:7118d7fe9fd651799959c1"
+};
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const toEmail = id => id.trim().toLowerCase() + "@students.class12it.example.com";
+const second = initializeAuth(initializeApp(firebaseConfig, "maker"), { persistence: inMemoryPersistence });
+const say = t => $("msg").textContent = t;
+function random(n) {
+  const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => c[x % 32]).join("");
+}
+async function list() {
+  const snap = await getDocs(collection(db, "students"));
+  $("rows").textContent = "";
+  snap.docs.sort((a, b) => a.data().name.localeCompare(b.data().name)).forEach(d => {
+    const tr = $("rows").insertRow();
+    tr.insertCell().textContent = d.data().name;
+    tr.insertCell().textContent = d.data().loginId;
+    const b = document.createElement("button");
+    b.textContent = "Remove";
+    b.onclick = async () => {
+      if (b.textContent === "Remove") { b.textContent = "Tap again"; return; }
+      try { await deleteDoc(d.ref); await list(); } catch (e) { say(e.message); }
+    };
+    tr.insertCell().append(b);
+  });
+}
+$("go").onclick = async () => {
+  say("");
+  try {
+    await setPersistence(auth, browserSessionPersistence);
+    await signInWithEmailAndPassword(auth, $("email").value, $("pw").value);
+    $("pw").value = "";
+  } catch (e) { say("Login failed: " + e.code); }
+};
+$("out").onclick = () => signOut(auth).then(() => location.reload());
+onAuthStateChanged(auth, async user => {
+  $("form").hidden = !!user; $("panel").hidden = true;
+  if (!user) return;
+  try { await list(); $("panel").hidden = false; }
+  catch (e) { say("Not allowed. Check that the rules are published with your UID."); signOut(auth); }
+});
+$("make").onclick = async () => {
+  const names = $("names").value.split("\n").map(n => n.trim()).filter(Boolean);
+  if (!names.length) return say("Type at least one name.");
+  $("make").disabled = true;
+  let done = 0;
+  try {
+    for (const name of names) {
+      const loginId = "IN" + random(6), password = random(8);
+      const { user } = await createUserWithEmailAndPassword(second, toEmail(loginId), password);
+      try { await setDoc(doc(db, "students", user.uid), { name, loginId }); }
+      catch (e) { await deleteUser(user); throw e; }
+      $("new").value += name + "\t" + loginId + "\t" + password + "\n";
+      done++;
+      say("Created " + done + " of " + names.length);
+      await signOut(second);
+    }
+  } catch (e) { say("Stopped after " + done + ": " + (e.code || e.message)); }
+  $("names").value = names.slice(done).join("\n");
+  $("make").disabled = false;
+  list().catch(e => say(e.message));
+};
+addEventListener("beforeunload", e => { if ($("new").value) e.preventDefault(); });
+</script>
+</body>
+</html>

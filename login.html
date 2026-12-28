@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student login</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;color:#1d2733}
+h1{color:#1b1f5c;font-size:24px}
+input,textarea,button{font:inherit;padding:10px;margin:4px 0;border:1px solid #bbc;border-radius:6px;box-sizing:border-box}
+input,textarea{width:100%}
+button{background:#1b1f5c;color:#fff;cursor:pointer}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;padding:8px;text-align:left}
+#msg{color:#b00020}
+</style>
+</head>
+<body>
+<h1>Student login</h1>
+<div id="form">
+<input id="id" placeholder="Login ID" autocomplete="username">
+<input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+<button id="go">Log in</button>
+</div>
+<div id="home" hidden>
+<h2 id="hello"></h2>
+<p><a href="index.html">Open Class 12 IT notes</a></p>
+<button id="out">Log out</button>
+</div>
+<p id="msg" role="status"></p>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
+  authDomain: "class12it-32f79.firebaseapp.com",
+  projectId: "class12it-32f79",
+  storageBucket: "class12it-32f79.firebasestorage.app",
+  messagingSenderId: "358055429204",
+  appId: "1:358055429204:web:7118d7fe9fd651799959c1"
+};
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const toEmail = id => id.trim().toLowerCase() + "@students.class12it.example.com";
+$("go").onclick = async () => {
+  $("msg").textContent = "";
+  try {
+    await setPersistence(auth, browserSessionPersistence);
+    await signInWithEmailAndPassword(auth, toEmail($("id").value), $("pw").value);
+    $("pw").value = "";
+  } catch (e) { $("msg").textContent = "Login failed. Check your ID, password and internet."; }
+};
+$("out").onclick = () => signOut(auth);
+onAuthStateChanged(auth, async user => {
+  $("form").hidden = !!user; $("home").hidden = true;
+  if (!user) return;
+  try {
+    const s = await getDoc(doc(db, "students", user.uid));
+    if (!s.exists()) throw new Error("removed");
+    $("hello").textContent = "Welcome, " + s.data().name;
+    $("home").hidden = false;
+  } catch (e) { $("msg").textContent = "No student record found. Ask your teacher."; signOut(auth); }
+});
+</script>
+</body>
+</html>
