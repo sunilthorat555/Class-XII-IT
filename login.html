@@ -18,6 +18,9 @@ main h3{margin:0 0 12px;color:#1b1f5c;font-size:22px;text-align:center}
 input,button{width:100%;font:inherit;padding:13px;margin:6px 0;border:1px solid #bbc;border-radius:9px}
 button{border:0;background:linear-gradient(90deg,#1b1f5c,#2f55c8);color:#fff;font-weight:700;cursor:pointer}
 #msg{color:#b00020;text-align:center}
+section{max-width:860px;margin:0 auto;padding:0 14px 30px;color:#fff;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+article{background:#fff;color:#1d2733;border-top:5px solid #ffc53d;border-radius:12px;padding:14px;text-align:left}
 </style>
 </head>
 <body>
@@ -40,8 +43,40 @@ button{border:0;background:linear-gradient(90deg,#1b1f5c,#2f55c8);color:#fff;fon
 <p><a href="index.html">Open Class 12 IT notes</a></p>
 <button id="out">Log out</button>
 </div>
+<p style="text-align:center"><a href="#" id="newlink">New student registration</a></p>
+<div id="register" hidden>
+<h3>New student registration</h3>
+<form id="reg">
+<input id="rname" placeholder="Student name" required>
+<input id="rclass" placeholder="Class" value="12" required>
+<input id="rmobile" type="tel" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required>
+<button>Submit</button>
+</form>
+<div id="pay" hidden style="text-align:center"></div>
+</div>
 <p id="msg" role="status"></p>
 </main>
+<script>
+document.getElementById("newlink").onclick = e => {
+  e.preventDefault();
+  const r = document.getElementById("register");
+  r.hidden = !r.hidden;
+};
+const UPI_ID = ""; // type your GPay (UPI) ID between the quotes
+document.getElementById("reg").onsubmit = e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const text = "New student registration\nName: " + v("rname") + "\nClass: " + v("rclass") + "\nMobile: " + v("rmobile");
+  const wa = "https://wa.me/917588637465?text=" + encodeURIComponent(text);
+  window.open(wa, "_blank", "noopener");
+  const pay = document.getElementById("pay");
+  pay.innerHTML = '<p><b>Tap Send in WhatsApp to complete registration.</b></p><p><a target="_blank" rel="noopener">Open WhatsApp again</a></p><p id="upi"></p>';
+  pay.querySelector("a").href = wa;
+  pay.querySelector("#upi").textContent = UPI_ID ? "Pay by GPay to UPI ID: " + UPI_ID : "Your teacher will send the GPay ID on WhatsApp.";
+  pay.hidden = false;
+};
+</script>
+<section><h3>What you will learn</h3><article style="margin-bottom:12px;text-align:center"><b>Complete Theory Notes + Practicals: All Chapters</b></article><div class="grid" style="margin-bottom:12px"><article style="text-align:center"><b>PYQ: Previous Year Questions</b><br>Practise board exam questions after you log in</article><article style="text-align:center"><b>SOP Code with Output Preview</b><br>See practical code and its result after you log in</article></div><p>Theory notes · SOP practicals · Chapter tests · Quick revision · PYQ</p></section>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
