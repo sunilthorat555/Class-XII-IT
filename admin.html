@@ -5,17 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin</title>
 <style>
-body{font:16px system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;color:#1d2733}
-h1{color:#1b1f5c;font-size:24px}
-input,textarea,button{font:inherit;padding:10px;margin:4px 0;border:1px solid #bbc;border-radius:6px;box-sizing:border-box}
-input,textarea{width:100%}
-button{background:#1b1f5c;color:#fff;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px system-ui,sans-serif;color:#1d2733;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%235b7cff' stroke-opacity='.3' stroke-width='2'%3E%3Cpath d='M0 30H50L75 55H120M40 160V115L65 90H110V40L130 20V0M160 120H125L105 140H80'/%3E%3Cg fill='%2300e0ff' fill-opacity='.45' stroke='none'%3E%3Ccircle cx='120' cy='55' r='4'/%3E%3Ccircle cx='110' cy='40' r='4'/%3E%3Ccircle cx='80' cy='140' r='4'/%3E%3Ccircle cx='50' cy='30' r='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,#0b1030,#1b1f5c 55%,#06435a)}
+header{background:#1b1f5ce6;color:#fff;padding:26px 18px;border-bottom:6px solid #ffc53d}
+header div{max-width:860px;margin:auto}
+header h2{color:#ffc53d;margin:0 0 10px}
+header h1{font-size:clamp(24px,5vw,40px);margin:6px 0}
+header p{margin:6px 0}
+header a{display:inline-block;margin-top:8px;padding:11px 18px;background:#0b6b40;color:#fff;border-radius:10px;font-weight:700;text-decoration:none}
+main{max-width:390px;margin:28px auto;width:calc(100% - 28px);background:#fff;padding:24px;border-radius:16px;box-shadow:0 14px 40px #0008}
+main h3{margin:0 0 12px;color:#1b1f5c;font-size:22px;text-align:center}
+input,button{width:100%;font:inherit;padding:13px;margin:6px 0;border:1px solid #bbc;border-radius:9px}
+button{border:0;background:linear-gradient(90deg,#1b1f5c,#2f55c8);color:#fff;font-weight:700;cursor:pointer}
+#msg{color:#b00020;text-align:center}
+
+body{padding:1px 0}
+main{max-width:390px}
+main.wide{max-width:860px}
+textarea{width:100%;font:inherit;padding:12px;border:1px solid #bbc;border-radius:9px}
+h2{color:#1b1f5c}
 table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;padding:8px;text-align:left}
-#msg{color:#b00020}
+td button{width:auto;padding:9px 12px;margin:3px}
 </style>
 </head>
 <body>
-<h1>Admin</h1>
+<main>
+<h3>Admin login</h3>
 <div id="form">
 <input id="email" type="email" placeholder="Admin email">
 <input id="pw" type="password" placeholder="Password">
@@ -34,6 +49,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #dde;pad
 <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
 <p id="msg" role="status"></p>
+</main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -50,6 +66,7 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 const $ = id => document.getElementById(id);
 const toEmail = id => id.toLowerCase().replace(/[^a-z0-9]/g, "") + "@students.class12it.example.com";
 const second = initializeAuth(initializeApp(firebaseConfig, "maker"), { persistence: inMemoryPersistence });
+new MutationObserver(() => document.querySelector("main").classList.toggle("wide", !$("panel").hidden)).observe($("panel"), { attributes: true });
 const say = t => $("msg").textContent = t;
 function random(n) {
   const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
