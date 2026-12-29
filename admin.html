@@ -44,6 +44,9 @@ td button{width:auto;padding:9px 12px;margin:3px}
 <p>Choose your full notes file (your original index.html).</p>
 <input id="file" type="file" accept=".html">
 <button id="up">Upload notes</button>
+<h2>New registrations</h2>
+<p>Check the payment in your GPay or bank app before you approve.</p>
+<div style="overflow-x:auto"><table><tbody id="pending"></tbody></table></div>
 <h2>Students</h2>
 <button id="copy">Copy list</button>
 <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -85,7 +88,22 @@ function button(label, action) {
   };
   return b;
 }
+async function pending() {
+  const snap = await getDocs(collection(db, "registrations"));
+  $("pending").textContent = "";
+  snap.docs.forEach(d => {
+    const r = d.data(), tr = $("pending").insertRow();
+    for (const v of [r.name, "Class " + r.cls, r.college, r.mobile, "Parent " + r.parent]) tr.insertCell().textContent = v;
+    tr.insertCell().append(button("Approve", async () => {
+      $("names").value = r.name;
+      await $("make").onclick();
+      if ($("names").value) throw new Error("Login not created");
+      await deleteDoc(d.ref);
+    }), button("Delete", () => deleteDoc(d.ref)));
+  });
+}
 async function list() {
+  await pending().catch(() => say("Publish the new rules to see registrations."));
   const snap = await getDocs(collection(db, "students"));
   students = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
   $("rows").textContent = "";

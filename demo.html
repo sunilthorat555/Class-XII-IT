@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free demo: Advanced Web Designing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px system-ui,sans-serif;color:#1d2733;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%235b7cff' stroke-opacity='.3' stroke-width='2'%3E%3Cpath d='M0 30H50L75 55H120M40 160V115L65 90H110V40L130 20V0M160 120H125L105 140H80'/%3E%3Cg fill='%2300e0ff' fill-opacity='.45' stroke='none'%3E%3Ccircle cx='120' cy='55' r='4'/%3E%3Ccircle cx='110' cy='40' r='4'/%3E%3Ccircle cx='80' cy='140' r='4'/%3E%3Ccircle cx='50' cy='30' r='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,#0b1030,#1b1f5c 55%,#06435a)}
+header{background:#1b1f5ce6;color:#fff;padding:26px 18px;border-bottom:6px solid #ffc53d}
+header div{max-width:860px;margin:auto}
+header h2{color:#ffc53d;margin:0 0 10px}
+header h1{font-size:clamp(24px,5vw,40px);margin:6px 0}
+header p{margin:6px 0}
+header a{display:inline-block;margin-top:8px;padding:11px 18px;background:#0b6b40;color:#fff;border-radius:10px;font-weight:700;text-decoration:none}
+main{max-width:390px;margin:28px auto;width:calc(100% - 28px);background:#fff;padding:24px;border-radius:16px;box-shadow:0 14px 40px #0008}
+main h3{margin:0 0 12px;color:#1b1f5c;font-size:22px;text-align:center}
+input,button{width:100%;font:inherit;padding:13px;margin:6px 0;border:1px solid #bbc;border-radius:9px}
+button{border:0;background:linear-gradient(90deg,#1b1f5c,#2f55c8);color:#fff;font-weight:700;cursor:pointer}
+#msg{color:#b00020;text-align:center}
+section{max-width:860px;margin:0 auto;padding:0 14px 30px;color:#fff;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+article{background:#fff;color:#1d2733;border-top:5px solid #ffc53d;border-radius:12px;padding:14px;text-align:left}
+main{max-width:760px}
+pre{background:#10162f;color:#e8ecff;padding:14px;border-radius:9px;overflow-x:auto;font-size:13px}
+iframe{width:100%;height:420px;border:1px solid #bbc;border-radius:9px}
+</style>
+</head>
+<body>
+<main>
+<h3>Free demo: Advanced Web Designing</h3>
+<h3>Notes</h3>
+<h4>Forms in HTML5</h4><ol><li>Forms collect user input; HTML5 adds input types that also help validation.</li><li>New types: color, date, datetime-local, month, week, time, email, number, range, search, tel, url; image and file are also used.</li><li>range has a default scale of 0 to 100.</li><li>Restrictions: disabled, readonly, required, min, max, pattern (regular expression), placeholder, autocomplete, autofocus, multiple.</li><li>height and width are used with type="image"; id identifies an element and class applies a style.</li></ol><h4>Meta tag</h4><ol><li>&lt;meta&gt; is a singular tag placed between &lt;head&gt; and &lt;/head&gt;; its data is not displayed.</li><li>name can be author, description, keywords or copyright; content gives the value.</li><li>charset declares character encoding, for example UTF-8.</li><li>http-equiv="refresh" with content="5" reloads the page every 5 seconds.</li></ol>
+<h3>Practical</h3>
+<p><b>SOP:</b> Create a student registration form using HTML5 form controls.</p>
+<p><b>Code</b></p>
+<pre>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Student Registration&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;h2&gt;Student Registration Form&lt;/h2&gt;
+&lt;form onsubmit=&quot;return false&quot;&gt;
+  Name: &lt;input type=&quot;text&quot; required placeholder=&quot;Full name&quot;&gt;&lt;br&gt;&lt;br&gt;
+  Email: &lt;input type=&quot;email&quot; required&gt;&lt;br&gt;&lt;br&gt;
+  Date of birth: &lt;input type=&quot;date&quot;&gt;&lt;br&gt;&lt;br&gt;
+  Stream: &lt;input type=&quot;radio&quot; name=&quot;s&quot; checked&gt; Science
+  &lt;input type=&quot;radio&quot; name=&quot;s&quot;&gt; Commerce&lt;br&gt;&lt;br&gt;
+  City: &lt;select&gt;&lt;option&gt;Karad&lt;/option&gt;&lt;option&gt;Satara&lt;/option&gt;&lt;/select&gt;&lt;br&gt;&lt;br&gt;
+  &lt;input type=&quot;submit&quot; value=&quot;Register&quot;&gt;
+  &lt;input type=&quot;reset&quot;&gt;
+&lt;/form&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<p><b>Output preview</b></p>
+<iframe title="Output preview" sandbox="allow-forms" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Student Registration&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;h2&gt;Student Registration Form&lt;/h2&gt;
+&lt;form onsubmit=&quot;return false&quot;&gt;
+  Name: &lt;input type=&quot;text&quot; required placeholder=&quot;Full name&quot;&gt;&lt;br&gt;&lt;br&gt;
+  Email: &lt;input type=&quot;email&quot; required&gt;&lt;br&gt;&lt;br&gt;
+  Date of birth: &lt;input type=&quot;date&quot;&gt;&lt;br&gt;&lt;br&gt;
+  Stream: &lt;input type=&quot;radio&quot; name=&quot;s&quot; checked&gt; Science
+  &lt;input type=&quot;radio&quot; name=&quot;s&quot;&gt; Commerce&lt;br&gt;&lt;br&gt;
+  City: &lt;select&gt;&lt;option&gt;Karad&lt;/option&gt;&lt;option&gt;Satara&lt;/option&gt;&lt;/select&gt;&lt;br&gt;&lt;br&gt;
+  &lt;input type=&quot;submit&quot; value=&quot;Register&quot;&gt;
+  &lt;input type=&quot;reset&quot;&gt;
+&lt;/form&gt;
+&lt;/body&gt;
+&lt;/html&gt;"></iframe>
+<p style="text-align:center"><a href="login.html">Register or log in for all chapters</a></p>
+</main>
+</body>
+</html>
