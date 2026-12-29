@@ -104,6 +104,13 @@ async function pending() {
   snap.docs.forEach(d => {
     const r = d.data(), tr = $("pending").insertRow();
     for (const v of [r.name, "Class " + r.cls, r.college, r.mobile]) tr.insertCell().textContent = v;
+    const pay = document.createElement("a");
+    pay.textContent = "Send payment details"; pay.target = "_blank"; pay.rel = "noopener";
+    pay.style.cssText = "display:inline-block;margin:3px;padding:9px 12px;border-radius:9px;background:#0b6b40;color:#fff;text-decoration:none";
+    pay.href = "https://wa.me/91" + r.mobile + "?text=" + encodeURIComponent("Dear " + r.name + ",\n\nThank you for registering with Sunil Sir’s Smart Learning Portal.\n\n" +
+      "*Fee structure*\n• ₹299 till board exam\n• ₹249 each for groups of 3+\n\n*Payment*\nUPI ID: sunil.thorat555-1@okhdfcbank\nName: Sunil Thorat\n" +
+      "QR code: https://sunilthorat555.github.io/Class-XII-IT/pay.html\n\nAfter paying, please reply with the transaction ID. Your username and password will be sent after verification.\n\nRegards,\nSunil Thorat");
+    tr.insertCell().append(pay);
     tr.insertCell().append(button("Approve", async () => {
       $("names").value = r.name;
       await $("make").onclick();
