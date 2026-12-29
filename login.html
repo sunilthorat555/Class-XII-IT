@@ -27,7 +27,7 @@ article{background:#fff;color:#1d2733;border-top:5px solid #ffc53d;border-radius
 <header><div>
 <h2>Sunil Sir’s smart learning portal</h2>
 <p><b>As per Maharashtra State Board Pattern</b></p>
-<h1>Class 12 Information Technology (Science)</h1>
+<h1>Class 12th Information Technology (Science)</h1>
 <p>Clear theory notes, working SOP practicals, chapter tests, and quick revision — designed for phone-first self study.</p>
 <a href="https://wa.me/917588637465">For more details WhatsApp: 7588637465</a>
 </div></header>
@@ -52,10 +52,9 @@ article{background:#fff;color:#1d2733;border-top:5px solid #ffc53d;border-radius
 <p>Under 18? Ask a parent to make the payment.</p>
 <form id="reg">
 <input id="rname" placeholder="Student name" required>
-<input id="rclass" placeholder="Class" value="12" required>
+<input id="rclass" placeholder="Class" value="12th" required>
 <input id="rcollege" placeholder="College name" maxlength="80" required>
 <input id="rmobile" type="tel" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required>
-<input id="rparent" type="tel" placeholder="Parent mobile number" pattern="[0-9]{10}" maxlength="10" required>
 <button>Submit</button>
 </form>
 <div id="pay" hidden style="text-align:center"></div>
@@ -75,7 +74,7 @@ const QR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaAAAAHTCAIAAADu4lthAA
 document.getElementById("reg").onsubmit = e => {
   e.preventDefault();
   const v = id => document.getElementById(id).value.trim();
-  const text = "New student registration\nName: " + v("rname") + "\nClass: " + v("rclass") + "\nCollege: " + v("rcollege") + "\nMobile: " + v("rmobile") + "\nParent mobile: " + v("rparent");
+  const text = "New student registration\nName: " + v("rname") + "\nClass: " + v("rclass") + "\nCollege: " + v("rcollege") + "\nMobile: " + v("rmobile");
   const wa = "https://wa.me/917588637465?text=" + encodeURIComponent(text);
   window.open(wa, "_blank", "noopener");
   const pay = document.getElementById("pay");
@@ -95,7 +94,7 @@ document.getElementById("reg").onsubmit = e => {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, setPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, arrayUnion, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDyDhqfv0CYsjib9mrgnVO928BmPFAH22g",
   authDomain: "class12it-32f79.firebaseapp.com",
@@ -121,7 +120,7 @@ $("go").onclick = async () => {
 };
 $("reg").addEventListener("submit", () => {
   const v = id => $(id).value.trim();
-  setDoc(doc(collection(db, "registrations")), { name: v("rname"), cls: v("rclass"), college: v("rcollege"), mobile: v("rmobile"), parent: v("rparent") })
+  setDoc(doc(collection(db, "registrations")), { name: v("rname"), cls: v("rclass"), college: v("rcollege"), mobile: v("rmobile") })
     .catch(e => console.error(e));
 });
 $("out").onclick = () => signOut(auth);
@@ -133,10 +132,10 @@ onAuthStateChanged(auth, async user => {
   if (!sessionStorage.getItem("ok")) return signOut(auth);
   try {
     const s = await getDoc(doc(db, "students", user.uid));
-    if (!s.exists()) throw new Error("removed");
-    if (typed) await setDoc(doc(db, "sessions", user.uid), { device });
+    if (!s.exists() || s.data().blocked) throw new Error("no access");
+    if (typed) await setDoc(doc(db, "sessions", user.uid), { device, devices: arrayUnion(device) }, { merge: true });
     location.replace("index.html" + location.hash);
-  } catch (e) { $("msg").textContent = "No student record found. Ask your teacher."; signOut(auth); }
+  } catch (e) { $("msg").textContent = "Your login is blocked or not found. Ask your teacher."; signOut(auth); }
 });
 </script>
 </body>
