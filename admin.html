@@ -49,7 +49,7 @@ td button{width:auto;padding:9px 12px;margin:3px}
 <div style="overflow-x:auto"><table><tbody id="pending"></tbody></table></div>
 <h2>Students</h2>
 <button id="copy">Copy list</button>
-<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th>Devices</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
 <p id="msg" role="status"></p>
 </main>
@@ -75,7 +75,17 @@ function random(n) {
   const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => c[x % 32]).join("");
 }
-let students = [];
+let students = [], last;
+function sendLink(d) {
+  const a = document.createElement("a");
+  const text = "Dear " + d.name + ",\n\nWelcome to Sunil Sir’s Smart Learning Portal! Your registration is approved.\n\n" +
+    "Username: " + d.loginId + "\nPassword: " + d.password + "\nLogin: https://sunilthorat555.github.io/Class-XII-IT/login.html\n\n" +
+    "Please keep these details private. One login works on one device at a time, and shared logins may be blocked.\n\nBest wishes for your studies!\nSunil Thorat";
+  a.href = "https://wa.me/" + (d.mobile ? "91" + d.mobile : "") + "?text=" + encodeURIComponent(text);
+  a.target = "_blank"; a.rel = "noopener"; a.textContent = "Send on WhatsApp";
+  a.style.cssText = "display:inline-block;margin:3px;padding:9px 12px;border-radius:9px;background:#0b6b40;color:#fff;text-decoration:none";
+  return a;
+}
 const signInAs = d => signInWithEmailAndPassword(second, toEmail(d.loginId), d.password);
 function button(label, action) {
   const b = document.createElement("button");
@@ -93,11 +103,12 @@ async function pending() {
   $("pending").textContent = "";
   snap.docs.forEach(d => {
     const r = d.data(), tr = $("pending").insertRow();
-    for (const v of [r.name, "Class " + r.cls, r.college, r.mobile, "Parent " + r.parent]) tr.insertCell().textContent = v;
+    for (const v of [r.name, "Class " + r.cls, r.college, r.mobile]) tr.insertCell().textContent = v;
     tr.insertCell().append(button("Approve", async () => {
       $("names").value = r.name;
       await $("make").onclick();
       if ($("names").value) throw new Error("Login not created");
+      await setDoc(doc(db, "students", last), { mobile: r.mobile }, { merge: true });
       await deleteDoc(d.ref);
     }), button("Delete", () => deleteDoc(d.ref)));
   });
@@ -106,19 +117,24 @@ async function list() {
   await pending().catch(() => say("Publish the new rules to see registrations."));
   const snap = await getDocs(collection(db, "students"));
   students = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
+  const used = {};
+  (await getDocs(collection(db, "sessions")).catch(() => ({ docs: [] }))).docs.forEach(x => used[x.id] = (x.data().devices || []).length);
   $("rows").textContent = "";
   for (const d of students) {
     const tr = $("rows").insertRow();
-    for (const v of [d.name, d.loginId, d.password || "not saved"]) tr.insertCell().textContent = v;
+    for (const v of [d.name + (d.blocked ? " (BLOCKED)" : ""), d.loginId, d.password || "not saved", (used[d.uid] || 0) + (used[d.uid] > 2 ? " ⚠️" : "")]) tr.insertCell().textContent = v;
     const cell = tr.insertCell(), ref = doc(db, "students", d.uid);
     if (d.password) cell.append(button("Reset password", async () => {
       const password = random(8), { user } = await signInAs(d);
       await updatePassword(user, password);
-      await setDoc(ref, { name: d.name, loginId: d.loginId, password });
+      await setDoc(ref, { name: d.name, loginId: d.loginId, password, blocked: !!d.blocked, mobile: d.mobile || "" });
       await setDoc(doc(db, "sessions", d.uid), { device: "reset" });
       await signOut(second);
       say("New password for " + d.name + ": " + password);
     }));
+    if (d.password) cell.append(sendLink(d));
+    cell.append(button(d.blocked ? "Unblock" : "Block", () =>
+      setDoc(ref, { blocked: !d.blocked }, { merge: true })));
     cell.append(button("Remove", async () => {
       if (d.password) await deleteUser((await signInAs(d)).user);
       await deleteDoc(ref);
@@ -168,6 +184,7 @@ $("make").onclick = async () => {
       }
       try { await setDoc(doc(db, "students", user.uid), { name, loginId, password }); }
       catch (e) { await deleteUser(user); throw e; }
+      last = user.uid;
       done++;
       say("Created " + done + " of " + names.length);
       await signOut(second);
